@@ -369,3 +369,9 @@ for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
     open(fpath, 'w', encoding='utf-8').write(open(fpath, encoding='utf-8').read().replace('gota de Gú', 'gota de infección').replace('Gota de Gú', 'Gota de infección'))
 
 print("Mod completo del Doctor de la Plaga y Nosk aplicado con exito!")
+# 9. ARREGLAR CODIFICACION DE ACENTOS PARA JAVA (*.properties -> escape unicode)
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    txt = open(fpath, encoding='utf-8').read()
+    open(fpath, 'w', encoding='ascii', errors='backslashreplace').write(txt)
+
+print("Codificacion de espanol corregida para Java!")
