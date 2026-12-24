@@ -106,7 +106,9 @@ with open(base + 'items/weapon/melee/PlagueScalpel.java', 'w', encoding='utf-8')
     f.write('\n'.join(scalpel_java))
 
 hc_path = base + 'actors/hero/HeroClass.java'
-open(hc_path, 'w', encoding='utf-8').write(open(hc_path, encoding='utf-8').read().replace('Cudgel', 'PlagueScalpel'))
+hcs = open(hc_path, encoding='utf-8').read()
+hcs = hcs.replace('new Cudgel()', 'new com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PlagueScalpel()')
+open(hc_path, 'w', encoding='utf-8').write(hcs)
 
 gen_path = base + 'items/Generator.java'
 gs = open(gen_path, encoding='utf-8').read()
