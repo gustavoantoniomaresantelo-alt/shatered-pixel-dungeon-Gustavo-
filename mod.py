@@ -129,11 +129,6 @@ for fname in ['actors.properties', 'actors_es.properties']:
         ]
         for pat, rep in reemplazos:
             s = re.sub(pat, rep, s)
-    open(fpath, 'w', encoding='utf-8').write(s)
-
-for fname in ['buffs.properties', 'buffs_es.properties']:
-    fpath = assets + 'messages/buffs/' + fname
-    s = open(fpath, encoding='utf-8').read()
     s += '\nactors.buffs.curedsubject.name=Sujeto Curado\nactors.buffs.curedsubject.desc=Reanimado mediante cirugia rudimentaria. Lucha por el Doctor pero pierde salud cada turno hasta colapsar.\nactors.buffs.curedsubject.collapsed=El sujeto curado colapsa y deja de moverse.\n'
     open(fpath, 'w', encoding='utf-8').write(s)
 
