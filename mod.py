@@ -115,71 +115,50 @@ for fname in ['actors.properties', 'actors_es.properties']:
         k = 'actors.hero.talent.' + t_key.lower()
         s = re.sub(r'(?m)^' + re.escape(k + '.title') + r'=.*$', f'{k}.title={tit}', s)
         s = re.sub(r'(?m)^' + re.escape(k + '.desc') + r'=.*$', f'{k}.desc={desc}', s)
-    if fname.endswith('_es.properties'):
-        reemplazos = [
-            (r'(?m)^actors\.hero\.heroclass\.cleric\.name=.*$', 'actors.hero.heroclass.cleric.name=Doctor de la Plaga'),
-            (r'(?m)^actors\.hero\.heroclass\.cleric\.desc=.*$', 'actors.hero.heroclass.cleric.desc=Un misterioso cirujano envuelto en tunicas oscuras que descendio a la mazmorra para erradicar La Gran Pestilencia.\\n\\nUsa su Diario de Investigacion para diagnosticar enemigos, envenenar salas y reanimar sujetos derrotados como aliados temporales.'),
-            (r'(?m)^actors\.hero\.herosubclass\.priest\.name=.*$', 'actors.hero.herosubclass.priest.name=Alquimista de la Peste'),
-            (r'(?m)^actors\.hero\.herosubclass\.paladin\.name=.*$', 'actors.hero.herosubclass.paladin.name=Cirujano de Campo'),
-            (r'(?m)^actors\.hero\.spells\.guidinglight\.name=.*$', 'actors.hero.spells.guidinglight.name=Diagnostico'),
-            (r'(?m)^actors\.hero\.spells\.guidinglight\.desc=.*$', 'actors.hero.spells.guidinglight.desc=Marca a un enemigo con la Pestilencia. Si muere marcado, se levantara como un Sujeto Curado temporal que pierde salud cada turno.'),
-            (r'(?m)^actors\.hero\.spells\.holylance\.name=.*$', 'actors.hero.spells.holylance.name=Jeringa Letal'),
-            (r'(?m)^actors\.hero\.spells\.smite\.name=.*$', 'actors.hero.spells.smite.name=Incision'),
-            (r'(?m)^actors\.hero\.spells\.shieldoflight\.name=.*$', 'actors.hero.spells.shieldoflight.name=Bata Quirurgica')
-        ]
-        for pat, rep in reemplazos:
-            s = re.sub(pat, rep, s)
     s += '\nactors.buffs.curedsubject.name=Sujeto Curado\nactors.buffs.curedsubject.desc=Reanimado mediante cirugia rudimentaria. Lucha por el Doctor pero pierde salud cada turno hasta colapsar.\nactors.buffs.curedsubject.collapsed=El sujeto curado colapsa y deja de moverse.\n'
     open(fpath, 'w', encoding='utf-8').write(s)
 
-for fname in ['items.properties', 'items_es.properties']:
-    fpath = assets + 'messages/items/' + fname
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
     s = open(fpath, encoding='utf-8').read()
-    if fname.endswith('_es.properties'):
-        s = re.sub(r'(?m)^items\.artifacts\.holytome\.name=.*$', 'items.artifacts.holytome.name=Diario de Investigacion', s)
-        s = re.sub(r'(?m)^items\.artifacts\.holytome\.desc=.*$', 'items.artifacts.holytome.desc=Un cuaderno de cuero oscuro lleno de diagramas anatomicos y formulas para curar la Pestilencia.', s)
+    s = s.replace('Clérigo', 'Doctor de la Plaga').replace('clérigo', 'Doctor de la Plaga')
+    s = s.replace('Tomo Sagrado', 'Diario de Investigacion').replace('tomo sagrado', 'Diario de Investigacion')
+    s = s.replace('Luz Guía', 'Diagnostico').replace('Lanza Sagrada', 'Jeringa Letal')
+    s = s.replace('Escudo de Luz', 'Bata Quirurgica').replace('Sacerdote', 'Alquimista de la Peste').replace('Paladín', 'Cirujano de Campo')
     open(fpath, 'w', encoding='utf-8').write(s)
 
 cleric_sprite_path = assets + 'sprites/cleric.png'
-if os.path.exists(cleric_sprite_path):
-    sp = Image.open(cleric_sprite_path).convert('RGBA')
-    px = sp.load()
-    for y in range(sp.height):
-        for x in range(sp.width):
-            r, g, b, a = px[x, y]
-            if a == 0:
-                continue
-            if r > 140 and g > 90 and b < 130 and (y % 15) < 7:
-                if (x % 12) >= 5 and (y % 15) >= 3:
-                    px[x, y] = (235, 232, 225, a)
+for img_file in glob.glob('*.jpg') + glob.glob('*.jpeg') + glob.glob('*.png'):
+    im_test = Image.open(img_file)
+    w, h = im_test.size
+    if w > h * 1.5:
+        sp = im_test.convert('RGBA').resize((256, 128), Image.NEAREST)
+        px = sp.load()
+        for y in range(128):
+            for x in range(256):
+                if max(px[x, y][:3]) < 15:
+                    px[x, y] = (0, 0, 0, 0)
+        sp.save(cleric_sprite_path)
+    elif h > w:
+        nueva_portada = im_test.convert('RGB')
+        for splash_path in glob.glob(assets + '**/cleric*', recursive=True):
+            if 'splash' in splash_path.lower():
+                orig = Image.open(splash_path)
+                W, H = orig.size
+                ratio_orig = W / H
+                ratio_nueva = nueva_portada.width / nueva_portada.height
+                if ratio_nueva > ratio_orig:
+                    nw = int(nueva_portada.height * ratio_orig)
+                    left = (nueva_portada.width - nw) // 2
+                    crop = nueva_portada.crop((left, 0, left + nw, nueva_portada.height))
                 else:
-                    px[x, y] = (28, 30, 36, a)
-            elif b > r + 15 or (r > 180 and g > 180 and b > 180):
-                lum = (r + g + b) // 3
-                px[x, y] = (max(22, lum // 4), max(24, lum // 4), max(28, lum // 3), a)
-            elif r > 160 and g > 120 and b < 80:
-                px[x, y] = (60, 145, 85, a)
-    sp.save(cleric_sprite_path)
-
-for splash_path in glob.glob(assets + '**/cleric*', recursive=True):
-    if 'splash' in splash_path.lower():
-        im = Image.open(splash_path).convert('RGB')
-        p = im.load()
-        W, H = im.size
-        for y in range(H):
-            for x in range(W):
-                r, g, b = p[x, y]
-                g_val = int((r + g + b) / 3)
-                p[x, y] = (int(g_val * 0.25), int(g_val * 0.35), int(g_val * 0.32))
-        d = ImageDraw.Draw(im)
-        cx, cy = W // 2, int(H * 0.35)
-        rad = int(min(W, H) * 0.16)
-        d.ellipse((cx - rad, cy - rad, cx + rad, cy + int(rad * 1.2)), fill=(22, 24, 30), outline=(10, 10, 12))
-        d.ellipse((cx - int(rad * 0.7), cy - int(rad * 0.6), cx + int(rad * 0.7), cy + int(rad * 0.7)), fill=(225, 220, 205))
-        d.polygon([(cx, cy), (cx + int(rad * 1.25), cy + int(rad * 0.6)), (cx - int(rad * 0.1), cy + int(rad * 0.55))], fill=(210, 205, 190), outline=(15, 15, 18))
-        d.ellipse((cx - int(rad * 0.4), cy - int(rad * 0.2), cx - int(rad * 0.15), cy + int(rad * 0.05)), fill=(20, 20, 20))
-        d.ellipse((cx + int(rad * 0.1), cy - int(rad * 0.2), cx + int(rad * 0.35), cy + int(rad * 0.05)), fill=(20, 20, 20))
-        im.save(splash_path, quality=95)
+                    nh = int(nueva_portada.width / ratio_orig)
+                    top = (nueva_portada.height - nh) // 2
+                    crop = nueva_portada.crop((0, top, nueva_portada.width, top + nh))
+                final_splash = crop.resize((W, H), Image.LANCZOS)
+                if splash_path.lower().endswith('.png'):
+                    final_splash.save(splash_path)
+                else:
+                    final_splash.save(splash_path, quality=95)
 
 t_icons_path = assets + 'interfaces/talent_icons.png'
 talents_java = open(base + 'actors/hero/Talent.java', encoding='utf-8').read()
@@ -211,4 +190,4 @@ for idx, t_key in enumerate(talentos_txt.keys()):
     sheet.paste(im, ((n % cols) * 16, (n // cols) * 16))
 
 sheet.save(t_icons_path)
-print("Parche del Doctor de la Plaga aplicado con exito!")
+print("Doctor de la Plaga completo listo!")
