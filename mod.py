@@ -355,3 +355,151 @@ if 'PlagueScalpel' not in gs:
     open(gen_path, 'w', encoding='utf-8').write(gs)
 
 print("Bisturi mejorado y registrado en el Diario!")
+# 8. PARCHE DE ACTUALIZACION (Hotfix): Nuevos iconos, mecanicas de formulas y arreglo de alerta enemiga
+import subprocess
+
+# Restaurar icons.png original para que la alerta (!) de los enemigos vuelva a ser amarilla
+for ic_path in glob.glob(assets + '**/icons.png', recursive=True):
+    subprocess.run(['git', 'checkout', '--', ic_path], check=False)
+
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    s = open(fpath, encoding='utf-8').read()
+    s = s.replace('Usar un formula', 'Usar una fórmula').replace('usar un formula', 'usar una fórmula')
+    s = re.sub(r'(?m)^actors\.hero\.spells\.smite\.desc=.*$', 'actors.hero.spells.smite.desc=Realiza un corte quirurgico que inflige dano adicional y aplica veneno y sangrado al objetivo.', s)
+    s = re.sub(r'(?m)^actors\.hero\.spells\.shieldoflight\.desc=.*$', 'actors.hero.spells.shieldoflight.desc=Aplica un tratamiento defensivo que otorga escudo protector e inmunidad temporal a gases toxicos.', s)
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+# Dibujar los 3 iconos propios de las formulas en spell_icons.png
+spell_sheet_java = open(root + 'com/shatteredpixel/shatteredpixeldungeon/ui/SpellSprite.java', encoding='utf-8').read()
+for png_path in glob.glob(assets + '**/*spell*.png', recursive=True):
+    im = Image.open(png_path).convert('RGBA')
+    cols = im.width // 16
+    for idx, sp_name in enumerate(['GUIDING_LIGHT', 'SMITE', 'SHIELD_OF_LIGHT']):
+        m = re.search(r'\b' + sp_name + r'\s*=\s*(\d+)', spell_sheet_java)
+        if not m:
+            continue
+        n = int(m.group(1))
+        ic = Image.new('RGBA', (16, 16), (26, 22, 34, 255))
+        d = ImageDraw.Draw(ic)
+        d.rectangle((0, 0, 15, 15), outline=(85, 225, 95, 255))
+        if idx == 0:
+            # Icono 1: Mascara de pico blanca (Diagnostico)
+            d.ellipse((3, 3, 10, 11), fill=(235, 232, 225, 255))
+            d.polygon([(8, 6), (14, 11), (6, 11)], fill=(220, 215, 205, 255))
+            d.point((6, 6), fill=(60, 235, 85, 255))
+        elif idx == 1:
+            # Icono 2: Jeringa / Bisturi toxico (Incision)
+            d.line((3, 12, 10, 5), fill=(85, 225, 95, 255), width=3)
+            d.line((10, 5, 13, 2), fill=(240, 245, 255, 255), width=1)
+            d.line((2, 13, 5, 10), fill=(200, 205, 215, 255), width=1)
+        else:
+            # Icono 3: Frasco de boticario con cruz (Bata Quirurgica)
+            d.rectangle((6, 2, 9, 4), fill=(220, 220, 225, 255))
+            d.rectangle((4, 5, 11, 13), fill=(55, 155, 75, 255), outline=(210, 220, 215, 255))
+            d.line((7, 7, 7, 11), fill=(240, 245, 240, 255), width=1)
+            d.line((6, 9, 9, 9), fill=(240, 245, 240, 255), width=1)
+        im.paste(ic, ((n % cols) * 16, (n // cols) * 16))
+    im.save(png_path)
+
+# Efecto de Incision (Smite.java): Veneno + Sangrado
+smite_path = base + 'actors/hero/spells/Smite.java'
+if os.path.exists(smite_path):
+    ss = open(smite_path, encoding='utf-8').read()
+    efecto_smite = (
+        "\n        com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison.class).set(4);"
+        "\n        com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding.class).set(3);\n"
+    )
+    ss = re.sub(r'(public static int bonusDamage\s*\([^)]*\)\s*\{)', r'\1' + efecto_smite, ss, count=1)
+    open(smite_path, 'w', encoding='utf-8').write(ss)
+
+# Efecto de Bata Quirurgica (ShieldOfLight.java): Inmunidad a gases toxicos
+shield_path = base + 'actors/hero/spells/ShieldOfLight.java'
+if os.path.exists(shield_path):
+    shs = open(shield_path, encoding='utf-8').read()
+    efecto_shield = (
+        "\n        com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.prolong(hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity.class, 10f);\n"
+    )
+    shs = re.sub(r'(public void onCast\s*\([^)]*\)\s*\{)', r'\1' + efecto_shield, shs, count=1)
+    open(shield_path, 'w', encoding='utf-8').write(shs)
+
+print("Parche 8 aplicado: nuevos iconos, mecanicas y alerta amarilla restaurada!")
+# 9. PARCHE COMPLETO DE SUBCLASES, HABILIDADES DE ARMADURA Y TALENTOS RESTANTES
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    s = open(fpath, encoding='utf-8').read()
+    # Arreglar genero de "formula"
+    s = s.replace('nuevos formulas', 'nuevas fórmulas').replace('mejorados formulas', 'mejoradas fórmulas')
+    s = s.replace('el formula', 'la fórmula').replace('otros formulas', 'otras fórmulas')
+    s = s.replace('cualquier formula', 'cualquier fórmula').replace('sus formulas', 'sus fórmulas')
+    
+    # Subclases: titulos y referencias internas
+    s = re.sub(r'(?m)^actors\.hero\.herosubclass\.priest\.name=.*$', 'actors.hero.herosubclass.priest.name=Alquimista de la Peste', s)
+    s = re.sub(r'(?m)^actors\.hero\.herosubclass\.paladin\.name=.*$', 'actors.hero.herosubclass.paladin.name=Cirujano de Campo', s)
+    s = s.replace('luz guía', 'Diagnóstico').replace('iluminación', 'infección').replace('iluminado', 'infectado')
+    s = s.replace('Resplandor', 'Brote Epidémico').replace('Castigo', 'Incisión')
+    s = s.replace('Arma Divina', 'Filo Séptico').replace('Protección Divina', 'Blindaje Biológico')
+    s = s.replace('protección divina', 'blindaje biológico').replace('energía sagrada', 'miasma oscuro')
+    s = s.replace('forma radiante', 'forma pestilente')
+
+    # Habilidades de Armadura (Corona de Rey Enano)
+    s = s.replace('Forma ascendida', 'Forma Pestilente').replace('forma ascendida', 'forma pestilente')
+    s = s.replace('Trinidad', 'Síntesis Alquímica').replace('trinidad', 'síntesis alquímica')
+    s = s.replace('Poder de muchos', 'Legión de Curados').replace('poder de muchos', 'legión de curados')
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+# Redibujar los iconos restantes de Nivel 3 y Nivel 4 en talent_icons.png
+extras_talentos = {
+    'ENHANCED_RINGS': ('Anillos Catalizadores', 'Potencia los efectos de los anillos equipados mediante compuestos quimicos.'),
+    'DIVINE_PROTECTION': ('Inmunidad Quirurgica', 'Otorga absorcion de dano adicional al aplicar formulas defensivas.'),
+    'DIVINE_INTERVENTION': ('Reanimacion Masiva', 'Estabiliza y fortalece a todos los sujetos curados en la sala.'),
+    'JUDGEMENT': ('Veredicto Letal', 'Libera una descarga toxica devastadora contra los enemigos infectados.'),
+    'FLASH': ('Paso de Miasma', 'Te desplazas rapidamente envuelto en una nube oscura de pestilencia.'),
+    'HEROIC_ENERGY': ('Reserva de Boticario', 'Reduce el coste de energia de tus tecnicas maestras de armadura.')
+}
+
+for fname in ['actors.properties', 'actors_es.properties']:
+    fpath = assets + 'messages/actors/' + fname
+    s = open(fpath, encoding='utf-8').read()
+    for t_key, (tit, desc) in extras_talentos.items():
+        k = 'actors.hero.talent.' + t_key.lower()
+        s = re.sub(r'(?m)^' + re.escape(k + '.title') + r'=.*$', f'{k}.title={tit}', s)
+        s = re.sub(r'(?m)^' + re.escape(k + '.desc') + r'=.*$', f'{k}.desc={desc}', s)
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+t_icons_path = assets + 'interfaces/talent_icons.png'
+talents_java = open(base + 'actors/hero/Talent.java', encoding='utf-8').read()
+sheet = Image.open(t_icons_path).convert('RGBA')
+cols = sheet.width // 16
+bg_t = (26, 34, 36, 255)
+
+for idx, t_key in enumerate(extras_talentos.keys()):
+    m = re.search(r'\b' + t_key + r'\s*\(\s*(\d+)', talents_java)
+    if not m:
+        continue
+    n = int(m.group(1))
+    im = Image.new('RGBA', (16, 16), bg_t)
+    d = ImageDraw.Draw(im)
+    if idx == 0:
+        d.ellipse((4, 4, 11, 11), outline=(90, 225, 100, 255), width=2)
+    elif idx == 1:
+        d.polygon([(3, 3), (12, 3), (11, 10), (8, 13), (4, 10)], fill=(220, 225, 230, 255))
+    elif idx == 2:
+        d.ellipse((4, 3, 11, 10), fill=(235, 232, 225, 255))
+        d.polygon([(8, 6), (14, 10), (6, 10)], fill=(220, 215, 205, 255))
+    elif idx == 3:
+        d.line((3, 12, 12, 3), fill=(220, 50, 60, 255), width=3)
+    elif idx == 4:
+        d.ellipse((3, 5, 12, 11), fill=(90, 225, 100, 255))
+    else:
+        d.rectangle((5, 3, 10, 12), fill=(160, 95, 210, 255))
+    sheet.paste(im, ((n % cols) * 16, (n // cols) * 16))
+
+sheet.save(t_icons_path)
+print("Parche 9 aplicado: subclases, habilidades finales e iconos listos!")
+# 10. PARCHE DE FICHA DE INICIO DEL DOCTOR DE LA PLAGA
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    s = open(fpath, encoding='utf-8').read()
+    s = s.replace('varios formulas', 'varias fórmulas')
+    s = s.replace('un garrote', 'un Bisturí de la Peste')
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+print("Parche 10 aplicado: ficha de inicio corregida!")
