@@ -1,4 +1,4 @@
-import re, glob, os, subprocess
+import re, glob, os
 from PIL import Image, ImageDraw
 
 root = 'core/src/main/java/'
@@ -206,7 +206,7 @@ if os.path.exists(shield_path):
     shs = re.sub(r'(public void onCast\s*\([^)]*\)\s*\{)', r'\1' + efecto_shield, shs, count=1)
     open(shield_path, 'w', encoding='utf-8').write(shs)
 
-# 7. SPRITES, PORTADA E ICONOS DEL DOCTOR DE LA PLAGA
+# 7. SPRITES, PORTADA OSCURA E ICONOS DEL DOCTOR DE LA PLAGA
 cleric_sprite_path = assets + 'sprites/cleric.png'
 for img_file in glob.glob('*.jpg') + glob.glob('*.jpeg') + glob.glob('*.png'):
     im_test = Image.open(img_file)
@@ -218,20 +218,17 @@ for img_file in glob.glob('*.jpg') + glob.glob('*.jpeg') + glob.glob('*.png'):
             for x in range(256):
                 if max(px[x, y][:3]) < 15: px[x, y] = (0, 0, 0, 0)
         sp.save(cleric_sprite_path)
-    elif h > w:
-        nueva_portada = im_test.convert('RGB')
-        for splash_path in glob.glob(assets + '**/cleric*', recursive=True):
-            if 'splash' in splash_path.lower():
-                orig = Image.open(splash_path)
-                W, H = orig.size
-                ratio_orig, ratio_nueva = W / H, nueva_portada.width / nueva_portada.height
-                if ratio_nueva > ratio_orig:
-                    nw = int(nueva_portada.height * ratio_orig)
-                    crop = nueva_portada.crop(((nueva_portada.width - nw) // 2, 0, (nueva_portada.width + nw) // 2, nueva_portada.height))
-                else:
-                    nh = int(nueva_portada.width / ratio_orig)
-                    crop = nueva_portada.crop((0, (nueva_portada.height - nh) // 2, nueva_portada.width, (nueva_portada.height + nh) // 2))
-                crop.resize((W, H), Image.LANCZOS).save(splash_path, quality=95)
+
+for splash_path in glob.glob(assets + '**/cleric*', recursive=True):
+    if 'splash' in splash_path.lower():
+        im = Image.open(splash_path).convert('RGB')
+        p = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b = p[x, y]
+                lum = (r + g + b) // 3
+                p[x, y] = (int(lum * 0.35), int(lum * 0.45), int(lum * 0.40))
+        im.save(splash_path, quality=95)
 
 items_img = assets + 'sprites/items.png'
 item_sheet = open(root + 'com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.java', encoding='utf-8').read()
@@ -312,7 +309,7 @@ for idx, t_key in enumerate(talentos_txt.keys()):
     sheet.paste(im, ((n % cols) * 16, (n // cols) * 16))
 sheet.save(t_icons_path)
 
-# 8. JEFE PISO 5: NOSK (Sprite 11 frames, Bestiario, Dialogos e Infeccion Naranja)
+# 8. JEFE PISO 5: NOSK (Sprite 11 frames, Bestiario y Dialogos)
 goo_path = assets + 'sprites/goo.png'
 if os.path.exists(goo_path):
     orig_goo = Image.open(goo_path).convert('RGBA')
@@ -353,10 +350,6 @@ if os.path.exists(goo_path):
             d.point([(cx - 5, cy + 2 + dy), (cx - 3, cy + 2 + dy)], fill=K)
         nosk_sheet.paste(fr, (i * fw, 0))
     nosk_sheet.save(goo_path)
-
-gsprite_path = root + 'com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.java'
-if os.path.exists(gsprite_path):
-    open(gsprite_path, 'w', encoding='utf-8').write(open(gsprite_path, encoding='utf-8').read().replace('0x000000', '0xFF7700'))
 
 nosk_txt = {
     'name': 'Nosk',
