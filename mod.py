@@ -117,7 +117,7 @@ if 'PlagueScalpel' not in gs:
     if n == 1:
         gs = re.sub(r'(WEP_T1\.probs\s*=\s*new\s*float\[\]\s*\{[^}]*)\}', r'\1, 0 }', gs, count=1)
     open(gen_path, 'w', encoding='utf-8').write(gs)
-# 5. TEXTOS COMPLETOS DEL DOCTOR, SUBCLASES, HABILIDADES Y TALENTOS
+# 5. TEXTOS COMPLETOS DEL DOCTOR, SUBCLASES, HABILIDADES Y TALENTOS (EN UTF-8 PURO)
 talentos_txt = {
     'SATIATED_SPELLS': ('Sanguijuelas', 'Al golpear cuerpo a cuerpo tienes probabilidad de drenar 1 de salud por punto.'),
     'HOLY_INTUITION': ('Diagnostico Clinico', 'Identifica objetos equipados y detecta debilidades al analizar enemigos.'),
@@ -369,63 +369,3 @@ for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
     open(fpath, 'w', encoding='utf-8').write(open(fpath, encoding='utf-8').read().replace('gota de Gú', 'gota de infección').replace('Gota de Gú', 'Gota de infección'))
 
 print("Mod completo del Doctor de la Plaga y Nosk aplicado con exito!")
-# 9. ARREGLAR CODIFICACION DE ACENTOS PARA JAVA (*.properties -> escape unicode)
-for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
-    txt = open(fpath, encoding='utf-8').read()
-    open(fpath, 'w', encoding='ascii', errors='backslashreplace').write(txt)
-
-print("Codificacion de espanol corregida para Java!")
-# 10. ARREGLO DEFINITIVO: IDIOMA ESPANOL EN TODOS LOS ARCHIVOS + ICONOS DE FORMULAS EN INTERFACES
-for fpath in glob.glob(assets + 'messages/**/*.properties', recursive=True):
-    if fpath.endswith('_es.properties'):
-        base_en = fpath.replace('_es.properties', '.properties')
-        if os.path.exists(base_en):
-            # Copiar el contenido en espanol ya modificado al archivo base por si el juego cae en ingles
-            txt_es = open(fpath, encoding='utf-8', errors='ignore').read()
-            # Convertir escapes \uXXXX de vuelta a caracteres reales UTF-8 si quedaron escapados
-            if '\\u00' in txt_es:
-                txt_es = txt_es.encode('ascii').decode('unicode_escape')
-            open(fpath, 'w', encoding='utf-8').write(txt_es)
-            open(base_en, 'w', encoding='utf-8').write(txt_es)
-
-# Buscar la hoja exacta de iconos de hechizos dentro de interfaces/ (excluyendo icons.png y talent_icons.png)
-for png_path in glob.glob(assets + 'interfaces/*.png'):
-    nombre = os.path.basename(png_path).lower()
-    if nombre in ('icons.png', 'talent_icons.png', 'buffs.png', 'chrome.png', 'toolbar.png'):
-        continue
-    im = Image.open(png_path).convert('RGBA')
-    px = im.load()
-    tiene_azul_amarillo = False
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a > 0 and b > 140 and r < 70 and g < 100:
-                tiene_azul_amarillo = True
-                break
-        if tiene_azul_amarillo:
-            break
-    if tiene_azul_amarillo:
-        cols = im.width // 16
-        # Los primeros 3 iconos (0, 1, 2) son Guiding Light, Smite y Shield of Light
-        for idx in range(min(3, cols)):
-            ic = Image.new('RGBA', (16, 16), (26, 22, 34, 255))
-            d = ImageDraw.Draw(ic)
-            d.rectangle((0, 0, 15, 15), outline=(85, 225, 95, 255))
-            if idx == 0:
-                d.ellipse((3, 3, 10, 11), fill=(235, 232, 225, 255))
-                d.polygon([(8, 6), (14, 11), (6, 11)], fill=(220, 215, 205, 255))
-                d.point((6, 6), fill=(60, 235, 85, 255))
-            elif idx == 1:
-                d.line((3, 12, 10, 5), fill=(85, 225, 95, 255), width=3)
-                d.line((10, 5, 13, 2), fill=(240, 245, 255, 255), width=1)
-                d.line((2, 13, 5, 10), fill=(200, 205, 215, 255), width=1)
-            else:
-                d.rectangle((6, 2, 9, 4), fill=(220, 220, 225, 255))
-                d.rectangle((4, 5, 11, 13), fill=(55, 155, 75, 255), outline=(210, 220, 215, 255))
-                d.line((7, 7, 7, 11), fill=(240, 245, 240, 255), width=1)
-                d.line((6, 9, 9, 9), fill=(240, 245, 240, 255), width=1)
-            im.paste(ic, (idx * 16, 0))
-        im.save(png_path)
-        print("Iconos de formulas actualizados en:", nombre)
-
-print("Parche 10 aplicado: espanol forzado y nuevos iconos dibujados!")
