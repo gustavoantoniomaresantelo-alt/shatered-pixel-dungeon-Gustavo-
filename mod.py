@@ -292,4 +292,66 @@ if 'SOMETHING' in env and os.path.exists(items_img):
     sh.save(items_img)
 
 print("Bisturi de la Peste creado y equipado al Doctor!")
+# 6. CORREGIR GENERO A "USAR UNA FORMULA" Y RECOLOREAR ICONOS DE FORMULAS
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    s = open(fpath, encoding='utf-8').read()
+    s = s.replace('Usar un formula', 'Usar una fórmula').replace('usar un formula', 'usar una fórmula')
+    open(fpath, 'w', encoding='utf-8').write(s)
 
+for png_path in glob.glob(assets + '**/*.png', recursive=True):
+    nombre = os.path.basename(png_path).lower()
+    if 'spell' in nombre or 'icon' in nombre:
+        if 'talent' in nombre or 'buff' in nombre:
+            continue
+        im = Image.open(png_path).convert('RGBA')
+        px = im.load()
+        modificado = False
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                if r > 180 and g > 150 and b < 80:
+                    px[x, y] = (85, 225, 95, a)
+                    modificado = True
+                elif b > 130 and r < 80 and g < 110:
+                    px[x, y] = (34, 28, 42, a)
+                    modificado = True
+        if modificado:
+            im.save(png_path)
+
+print("Texto 'Usar una formula' e iconos verdes listos!")
+# 7. MEJORAR SPRITE DEL BISTURI Y REGISTRARLO EN EL DIARIO (Generator.java)
+if 'SOMETHING' in env and os.path.exists(items_img):
+    sh = Image.open(items_img).convert('RGBA')
+    n = env['SOMETHING']
+    ox, oy = (n % 16) * 16, (n // 16) * 16
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # Contorno oscuro/metálico para que resalte en cualquier fondo
+    d.line((2, 13, 8, 7), fill=(160, 170, 185, 255), width=3)
+    d.line((3, 12, 7, 8), fill=(55, 60, 70, 255), width=1)
+    # Hoja quirúrgica curva bien visible (plateado brillante)
+    d.polygon([(8, 7), (13, 2), (14, 3), (12, 6), (9, 8)], fill=(245, 248, 255, 255))
+    # Filo verde tóxico brillante
+    d.line((11, 5, 13, 2), fill=(70, 245, 95, 255), width=1)
+    d.point((14, 3), fill=(70, 245, 95, 255))
+    sh.paste(im, (ox, oy))
+    sh.save(items_img)
+
+# Registrar PlagueScalpel en Generator.java (WEP_T1) para que aparezca en el Diario
+gen_path = base + 'items/Generator.java'
+gs = open(gen_path, encoding='utf-8').read()
+if 'PlagueScalpel' not in gs:
+    gs, n = re.subn(
+        r'(Cudgel\.class\s*,)',
+        r'\1 com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PlagueScalpel.class,',
+        gs,
+        count=1
+    )
+    if n == 1:
+        # Agregar probabilidad 0 junto a Cudgel para que salga en el catalogo pero no en cofres normales
+        gs = re.sub(r'(WEP_T1\.probs\s*=\s*new\s*float\[\]\s*\{[^}]*)\}', r'\1, 0 }', gs, count=1)
+    open(gen_path, 'w', encoding='utf-8').write(gs)
+
+print("Bisturi mejorado y registrado en el Diario!")
