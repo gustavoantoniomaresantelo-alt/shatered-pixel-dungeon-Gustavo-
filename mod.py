@@ -369,3 +369,77 @@ for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
     open(fpath, 'w', encoding='utf-8').write(open(fpath, encoding='utf-8').read().replace('gota de Gú', 'gota de infección').replace('Gota de Gú', 'Gota de infección'))
 
 print("Mod completo del Doctor de la Plaga y Nosk aplicado con exito!")
+# 9. GARANTIZAR TEXTOS DEL MOD EN ESPANOL (Tanto en _es.properties como en base .properties)
+mapa_claves = {
+    'actors.hero.heroclass.cleric.name': 'Doctor de la Plaga',
+    'actors.hero.herosubclass.priest.name': 'Alquimista de la Peste',
+    'actors.hero.herosubclass.paladin.name': 'Cirujano de Campo',
+    'actors.hero.spells.guidinglight.name': 'Diagnostico',
+    'actors.hero.spells.guidinglight.desc': 'Marca a un enemigo con la Pestilencia. Si muere marcado, se levantara como un Sujeto Curado temporal que pierde salud cada turno.',
+    'actors.hero.spells.smite.name': 'Incision',
+    'actors.hero.spells.smite.desc': 'Realiza un corte quirurgico que inflige dano adicional y aplica veneno y sangrado al objetivo.',
+    'actors.hero.spells.shieldoflight.name': 'Bata Quirurgica',
+    'actors.hero.spells.shieldoflight.desc': 'Aplica un tratamiento defensivo que otorga escudo protector e inmunidad temporal a gases toxicos.',
+    'actors.hero.spells.holylance.name': 'Jeringa Letal',
+    'actors.hero.armorability.ascendedform.name': 'Forma Pestilente',
+    'actors.hero.armorability.trinity.name': 'Sintesis Alquimica',
+    'actors.hero.armorability.powerofmany.name': 'Legion de Curados',
+    'actors.buffs.curedsubject.name': 'Sujeto Curado',
+    'actors.buffs.curedsubject.desc': 'Reanimado mediante cirugia rudimentaria. Lucha por el Doctor pero pierde salud cada turno hasta colapsar.',
+    'actors.buffs.curedsubject.collapsed': 'El sujeto curado colapsa y deja de moverse.'
+}
+
+for t_key, (tit, desc) in talentos_txt.items():
+    k = 'actors.hero.talent.' + t_key.lower()
+    mapa_claves[k + '.title'] = tit
+    mapa_claves[k + '.desc'] = desc
+
+for k, v in nosk_txt.items():
+    mapa_claves['actors.mobs.goo.' + k] = v
+
+for fname in ['actors.properties', 'actors_es.properties']:
+    fpath = assets + 'messages/actors/' + fname
+    if not os.path.exists(fpath):
+        continue
+    lineas = open(fpath, encoding='utf-8', errors='replace').read().splitlines()
+    nuevas = []
+    vistas = set()
+    for l in lineas:
+        clave, sep, val = l.partition('=')
+        if sep and clave in mapa_claves:
+            nuevas.append(f'{clave}={mapa_claves[clave]}')
+            vistas.add(clave)
+        else:
+            nuevas.append(l)
+    for clave, val in mapa_claves.items():
+        if clave not in vistas:
+            nuevas.append(f'{clave}={val}')
+    open(fpath, 'w', encoding='utf-8').write('\n'.join(nuevas) + '\n')
+
+mapa_items = {
+    'items.artifacts.holytome.name': 'Diario de Investigacion',
+    'items.artifacts.holytome.desc': 'Un cuaderno de cuero oscuro lleno de diagramas anatomicos y formulas para curar la Pestilencia.',
+    'items.weapon.melee.plaguescalpel.name': 'Bisturi de la Peste',
+    'items.weapon.melee.plaguescalpel.desc': 'Un afilado bisturi quirurgico banado en agentes toxicos. Tiene probabilidad de envenenar al enemigo con cada corte.'
+}
+
+for fname in ['items.properties', 'items_es.properties']:
+    fpath = assets + 'messages/items/' + fname
+    if not os.path.exists(fpath):
+        continue
+    lineas = open(fpath, encoding='utf-8', errors='replace').read().splitlines()
+    nuevas = []
+    vistas = set()
+    for l in lineas:
+        clave, sep, val = l.partition('=')
+        if sep and clave in mapa_items:
+            nuevas.append(f'{clave}={mapa_items[clave]}')
+            vistas.add(clave)
+        else:
+            nuevas.append(l)
+    for clave, val in mapa_items.items():
+        if clave not in vistas:
+            nuevas.append(f'{clave}={val}')
+    open(fpath, 'w', encoding='utf-8').write('\n'.join(nuevas) + '\n')
+
+print("Parche 9 aplicado: todos los textos del mod garantizados!")
