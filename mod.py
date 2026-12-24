@@ -191,3 +191,105 @@ for idx, t_key in enumerate(talentos_txt.keys()):
 
 sheet.save(t_icons_path)
 print("Doctor de la Plaga completo listo!")
+# 4. CAMBIAR TEXTO DE LA VENTANA DEL DIARIO E ICONOS DE HECHIZOS
+for fpath in glob.glob(assets + 'messages/**/*_es.properties', recursive=True):
+    s = open(fpath, encoding='utf-8').read()
+    s = s.replace('Usar un hechizo', 'Consultar el Diario')
+    s = s.replace('Selecciona un hechizo para usarlo, mantén presionado para asignar un hechizo a uso rápido, o presiona el botón de información para cambiar al modo de detalles.', 'Selecciona una formula quirurgica para aplicarla, manten presionado para asignarla a acceso rapido, o toca el boton de informacion para ver detalles.')
+    s = s.replace('hechizo', 'formula').replace('Hechizo', 'Formula')
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+# Cambiar el color del icono del Tomo Sagrado (de dorado a libro oscuro/verde toxico)
+items_img = assets + 'sprites/items.png'
+item_sheet = open(root + 'com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.java', encoding='utf-8').read()
+env = {'xy': lambda x, y: (x - 1) + 16 * (y - 1)}
+for k, v in re.findall(r'\b(\w+)\s*=\s*([^;=]+);', item_sheet):
+    try: env[k] = eval(v, {}, env)
+    except Exception: pass
+
+if 'ARTIFACT_TOME' in env and os.path.exists(items_img):
+    sh = Image.open(items_img).convert('RGBA')
+    px = sh.load()
+    n = env['ARTIFACT_TOME']
+    ox, oy = (n % 16) * 16, (n // 16) * 16
+    for y in range(oy, oy + 16):
+        for x in range(ox, ox + 16):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            if r > 150 and g > 100 and b < 90:
+                px[x, y] = (75, 195, 95, a) # Simbolo verde pestilencia
+            else:
+                lum = (r + g + b) // 3
+                px[x, y] = (max(25, lum // 3), max(25, lum // 3), max(32, lum // 2), a) # Pasta oscura
+    sh.save(items_img)
+
+# Recolorear los iconos de los hechizos del Clerigo (de azul/amarillo a verde toxico/carmesi oscuro)
+for spell_png in glob.glob(assets + 'interfaces/*spell*', recursive=True):
+    sp_im = Image.open(spell_png).convert('RGBA')
+    px = sp_im.load()
+    for y in range(sp_im.height):
+        for x in range(sp_im.width):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            if r > 180 and g > 160 and b < 80:
+                px[x, y] = (90, 220, 100, a) # Bordes y simbolos en verde toxico
+            elif b > r + 20:
+                px[x, y] = (32, 26, 38, a)   # Fondo oscuro de pestilencia
+    sp_im.save(spell_png)
+
+print("Ventana del Diario e iconos de formulas actualizados!")
+# 5. ARMA PROPIA EXCLUSIVA: BISTURI DE LA PESTE (sin reemplazar armas existentes)
+scalpel_java = [
+    "package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;",
+    "import com.shatteredpixel.shatteredpixeldungeon.actors.Char;",
+    "import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;",
+    "import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;",
+    "import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;",
+    "import com.watabou.utils.Random;",
+    "public class PlagueScalpel extends MeleeWeapon {",
+    "    { image = ItemSpriteSheet.SOMETHING; tier = 1; bones = false; }",
+    "    @Override public int max(int lvl) { return 8 + lvl * 2; }",
+    "    @Override public int proc(Char attacker, Char defender, int damage) {",
+    "        if (Random.Int(4) == 0) {",
+    "            Buff.affect(defender, Poison.class).set(2 + buffedLvl());",
+    "        }",
+    "        return super.proc(attacker, defender, damage);",
+    "    }",
+    "}"
+]
+with open(base + 'items/weapon/melee/PlagueScalpel.java', 'w', encoding='utf-8') as f:
+    f.write('\n'.join(scalpel_java))
+
+# Asignar el Bisturi de la Peste como arma inicial del Clerigo/Doctor en HeroClass.java
+hc_path = base + 'actors/hero/HeroClass.java'
+hc = open(hc_path, encoding='utf-8').read()
+hc = hc.replace('Cudgel', 'PlagueScalpel')
+open(hc_path, 'w', encoding='utf-8').write(hc)
+
+# Agregar nombre y descripcion del Bisturi en items_es.properties y items.properties
+for fname in ['items.properties', 'items_es.properties']:
+    fpath = assets + 'messages/items/' + fname
+    s = open(fpath, encoding='utf-8').read()
+    s += '\nitems.weapon.melee.plaguescalpel.name=Bisturi de la Peste\n'
+    s += 'items.weapon.melee.plaguescalpel.desc=Un afilado bisturi quirurgico banado en agentes toxicos. Tiene probabilidad de envenenar al enemigo con cada corte.\n'
+    open(fpath, 'w', encoding='utf-8').write(s)
+
+# Dibujar el sprite propio del Bisturi en el hueco de SOMETHING en items.png
+if 'SOMETHING' in env and os.path.exists(items_img):
+    sh = Image.open(items_img).convert('RGBA')
+    n = env['SOMETHING']
+    ox, oy = (n % 16) * 16, (n // 16) * 16
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # Mango oscuro (abajo izquierda)
+    d.line((3, 12, 8, 7), fill=(45, 48, 56, 255), width=2)
+    # Hoja metalica afilada (arriba derecha)
+    d.polygon([(8, 7), (13, 2), (12, 5), (9, 8)], fill=(225, 232, 240, 255))
+    # Gota/filo verde toxico en la punta
+    d.point((13, 2), fill=(80, 230, 95, 255))
+    d.point((12, 3), fill=(80, 230, 95, 255))
+    sh.paste(im, (ox, oy))
+    sh.save(items_img)
+
+print("Bisturi de la Peste creado y equipado al Doctor!")
+
